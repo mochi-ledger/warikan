@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#FFC933">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ちょうだい">
+<title>ちょうだい計算</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+/* 色はここでまとめて変えられる */
+:root {
+  color-scheme: light dark;
+  --main: #FFC933;      /* 黄色（上の帯・吹き出し） */
+  --on-main: #2B2416;   /* 黄色の上の文字 */
+  --bg: #FFFFFF;        /* 背景 */
+  --text: #2B2416;      /* 文字 */
+  --sub: #6F6654;       /* 小さい文字 */
+  --line: #E6E1D6;      /* 線 */
+  --field: #F6F3EC;     /* 入力欄 */
+  --btn: #2B2416;       /* コピーのボタン */
+  --on-btn: #FFFFFF;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --main: #E9B52A; --bg: #1C1912; --text: #F5F0E4; --sub: #B5AB95;
+    --line: #3A3527; --field: #2A261B; --btn: #F5F0E4; --on-btn: #1C1912;
+  }
+}
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent;
+}
+button, input { font: inherit; color: inherit; }
+button { border: 0; cursor: pointer; min-height: 48px; border-radius: 12px; transition: transform .1s, opacity .1s; }
+button:active { transform: scale(.96); opacity: .7; }
+:focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
+
+header { background: var(--main); color: var(--on-main); padding: calc(env(safe-area-inset-top) + 16px) 20px 18px; }
+.in { max-width: 860px; margin: 0 auto; }
+h1 { margin: 0; font-size: 17px; font-weight: 700; }
+.bill { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; }
+.bill input {
+  flex: 0 1 5.2em; width: 5.2em; padding: 0; border: 0; border-bottom: 2px dashed rgba(43,36,22,.45); border-radius: 0;
+  background: none; font-size: 52px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em;
+}
+.bill input:focus { outline: 0; border-bottom: 2px solid var(--on-main); }
+.bill b { font-size: 22px; }
+.how { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin-top: 4px; font-size: 14px; }
+.how button { background: rgba(43,36,22,.12); padding: 0 14px; font-weight: 700; white-space: nowrap; }
+
+main { max-width: 900px; margin: 0 auto; padding: 8px 20px calc(env(safe-area-inset-bottom) + 32px); }
+h2 { margin: 20px 0 4px; font-size: 14px; font-weight: 700; color: var(--sub); }
+.row { display: flex; align-items: center; gap: 12px; padding: 5px 0; }
+.row span { flex: 1; font-weight: 600; }
+.yen { display: flex; align-items: center; gap: 6px; }
+.yen input { width: 8em; height: 48px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--field); text-align: right; font-size: 19px; font-weight: 700; }
+.clear { background: none; color: var(--sub); padding: 0 12px; margin: 6px 0 0 -12px; font-size: 15px; }
+
+.bubble {
+  position: relative; margin: 6px 12px 16px 0; padding: 16px 18px; border-radius: 20px 4px 20px 20px;
+  background: var(--main); color: var(--on-main); white-space: pre-wrap; overflow-wrap: anywhere; min-height: 88px;
+}
+.bubble::after { content: ""; position: absolute; top: 0; right: -11px; border: 6px solid transparent; border-top-color: var(--main); border-left-color: var(--main); }
+.copy { width: 100%; min-height: 56px; background: var(--btn); color: var(--on-btn); font-size: 18px; font-weight: 700; }
+.copy2 { width: 100%; margin-top: 8px; background: var(--field); font-weight: 600; }
+button:disabled { opacity: .35; cursor: default; transform: none; }
+label.end { display: block; margin-top: 22px; font-size: 14px; font-weight: 700; color: var(--sub); }
+label.end input { display: block; width: 100%; height: 48px; margin-top: 6px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--field); color: var(--text); font-size: 16px; font-weight: 400; }
+small { display: block; margin-top: 6px; font-size: 13px; color: var(--sub); }
+
+@media (min-width: 720px) { main { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1><label for="bill">今月の請求額</label></h1>
+  <div class="bill"><input id="bill" inputmode="numeric" autocomplete="off" placeholder="0"><b>円</b></div>
+  <div class="how"><span id="how"></span><button id="auto" type="button" hidden>自動に戻す</button></div>
+</div></header>
+
+<main>
+  <section>
+    <div id="items"></div>
+    <button class="clear" id="clear" type="button">金額を全部消す</button>
+  </section>
+  <section>
+    <h2>LINEの文</h2>
+    <div class="bubble" id="msg"></div>
+    <button class="copy" id="copy" type="button">LINE用にコピー</button>
+    <button class="copy2" id="copyBill" type="button">請求額だけコピー</button>
+    <label class="end">最後のひとこと
+      <input id="end" autocomplete="off">
+    </label>
+    <small>〇〇のところに請求額が入ります。書き換えた文はこの端末に残ります。</small>
+  </section>
+</main>
+
+<script>
+// ---------- 設定（ここを変えれば項目や文を変えられる） ----------
+const GROUPS = [
+  { key: 'share', title: '3人で割って2人分', items: ['電気代', '水道代', '固定回線代'] },
+  { key: 'half',  title: '半分',             items: ['自治会費', '浄化槽'] },
+  { key: 'full',  title: '全額',             items: ['NHK受信料'] },
+];
+const ROUND = 1000;                          // 1000円単位（100円台を四捨五入）
+const END = '今月〇〇円ちょうだいよ～';      // 最後のひとことの初期値
+const SAVE_KEY = 'choudai-v1';
+
+// ---------- 保存（この端末の中だけ） ----------
+let state = { amounts: {}, bill: null, end: END };   // bill：手で直した請求額（nullなら自動）
+try { state = Object.assign(state, JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); } catch (e) {}
+const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} };
+
+// ---------- 数字 ----------
+const $ = (id) => document.getElementById(id);
+const comma = (n) => n.toLocaleString('ja-JP');
+// 全角の数字も受け付けて、数字以外は取り除く。空ならnull
+const read = (s) => {
+  const d = s.normalize('NFKC').replace(/[^0-9]/g, '').slice(0, 8);
+  return d === '' ? null : Number(d);
+};
+// 割り切れない計算がずれないよう、金額は「6倍した整数」で持つ。割り切れないときは小数2けた＋...
+const exact = (x6) => {
+  if (x6 % 6 === 0) return comma(x6 / 6);
+  const c = Math.floor(x6 * 100 / 6);
+  const dec = String(c % 100).padStart(2, '0');
+  const head = comma(Math.floor(c / 100));
+  return x6 * 100 % 6 === 0 ? head + '.' + dec.replace(/0$/, '') : head + '.' + dec + '...';
+};
+
+// ---------- 計算と文 ----------
+function calc() {
+  const got = {};
+  for (const g of GROUPS) got[g.key] = g.items.filter((n) => state.amounts[n]).map((n) => [n, state.amounts[n]]);
+  const sum = (list) => list.reduce((t, [, v]) => t + v, 0);
+  const share = sum(got.share);
+  const total6 = share * 4 + sum(got.half) * 3 + sum(got.full) * 6;
+  const auto = Math.round(total6 / 6 / ROUND) * ROUND;
+  const bill = state.bill === null ? auto : state.bill;
+
+  const lines = got.share.map(([n, v]) => n + comma(v) + '円');
+  if (share) lines.push('合計' + comma(share) + '円÷3×2＝' + exact(share * 4) + '円');
+  const extra = [
+    ...got.half.map(([n, v]) => n + comma(v) + '円÷2＝' + exact(v * 3) + '円'),
+    ...got.full.map(([n, v]) => n + comma(v) + '円（全額）'),
+  ];
+  if (extra.length) {
+    if (share) lines.push('');
+    lines.push(...extra);
+    if (extra.length + (share ? 1 : 0) > 1) lines.push('', '全部で' + exact(total6) + '円');
+  }
+  lines.push('', state.end.replace(/〇〇|○○|◯◯/g, comma(bill)));
+  return { total6, auto, bill, text: lines.join('\n') };
+}
+
+function show() {
+  const r = calc();
+  const empty = !r.total6;
+  if (document.activeElement !== $('bill')) $('bill').value = empty && state.bill === null ? '' : comma(r.bill);
+  $('how').textContent = empty ? '金額を入れると計算します'
+    : state.bill === null ? '計算では' + exact(r.total6) + '円 → 1,000円単位に四捨五入'
+    : '計算では' + exact(r.total6) + '円（請求額は手で変更中）';
+  $('auto').hidden = state.bill === null;
+  $('msg').textContent = empty ? '金額を入れると、ここに文ができます。' : r.text;
+  $('copy').disabled = $('copyBill').disabled = empty;
+}
+
+// ---------- 画面 ----------
+$('items').innerHTML = GROUPS.map((g, i) => '<h2>' + g.title + '</h2>' + g.items.map((n, j) =>
+  '<label class="row"><span>' + n + '</span><div class="yen"><input id="a' + i + j + '" data-name="' + n +
+  '" inputmode="numeric" autocomplete="off" placeholder="0">円</div></label>').join('')).join('');
+const inputs = [...document.querySelectorAll('[data-name]')];
+const fill = () => inputs.forEach((el) => { const v = state.amounts[el.dataset.name]; el.value = v ? comma(v) : ''; });
+
+inputs.forEach((el) => {
+  el.oninput = () => {
+    state.amounts[el.dataset.name] = read(el.value);
+    state.bill = null;                       // 金額を変えたら、請求額は計算し直す
+    save(); show();
+  };
+  el.onblur = fill;
+});
+$('bill').oninput = () => { state.bill = read($('bill').value); save(); show(); };
+$('bill').onblur = show;
+$('auto').onclick = () => { state.bill = null; save(); show(); };
+$('end').value = state.end;
+$('end').oninput = () => { state.end = $('end').value; save(); show(); };
+$('end').onblur = () => { if (!state.end.trim()) { state.end = $('end').value = END; save(); show(); } };
+
+// 全部消す。押し間違えても、同じボタンですぐ戻せる
+let before = null, timer;
+const resetClear = () => { before = null; $('clear').textContent = '金額を全部消す'; };
+$('clear').onclick = () => {
+  clearTimeout(timer);
+  if (before) {
+    state.amounts = before.amounts; state.bill = before.bill;
+    resetClear();
+  } else if (Object.values(state.amounts).some(Boolean)) {
+    before = { amounts: state.amounts, bill: state.bill };
+    state.amounts = {}; state.bill = null;
+    $('clear').textContent = '消しました（元に戻す）';
+    timer = setTimeout(resetClear, 8000);
+  }
+  save(); fill(); show();
+};
+$('items').addEventListener('input', () => { clearTimeout(timer); resetClear(); });
+
+// コピー
+async function copy(btn, text) {
+  const label = btn.dataset.label || (btn.dataset.label = btn.textContent);
+  let ok = true;
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {
+    const t = document.createElement('textarea');
+    t.value = text; t.style.cssText = 'position:fixed;top:0;opacity:0';
+    document.body.append(t); t.select();
+    ok = document.execCommand('copy'); t.remove();
+  }
+  btn.textContent = ok ? 'コピーしました' : 'コピーできませんでした';
+  setTimeout(() => { btn.textContent = label; }, 1600);
+}
+$('copy').onclick = () => copy($('copy'), calc().text);
+$('copyBill').onclick = () => copy($('copyBill'), String(calc().bill));
+
+fill(); show();
+</script>
+</body>
+</html>
