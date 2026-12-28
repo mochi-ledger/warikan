@@ -7,7 +7,7 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#FFC933">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ワリカン">
+<meta name="apple-mobile-web-app-title" content="おうちワリカン">
 <title>おうちワリカン</title>
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
@@ -17,6 +17,7 @@
   color-scheme: light;  /* ダークモードでも白い背景のまま */
   --main: #FFC933;      /* 黄色（上の帯・吹き出し） */
   --on-main: #2B2416;   /* 黄色の上の文字 */
+  --soft: #FFF4D1;      /* 請求額の欄（薄い黄色） */
   --bg: #FFFFFF;        /* 背景 */
   --text: #2B2416;      /* 文字 */
   --sub: #6F6654;       /* 小さい文字 */
@@ -38,18 +39,21 @@ button { border: 0; cursor: pointer; min-height: 48px; border-radius: 12px; tran
 button:active { transform: scale(.96); opacity: .7; }
 :focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
 
-header { background: var(--main); color: var(--on-main); padding: calc(env(safe-area-inset-top) + 16px) 20px 18px; }
+header { background: var(--main); color: var(--on-main); padding: calc(env(safe-area-inset-top) + 12px) 20px 12px; }
 .in { max-width: 860px; margin: 0 auto; }
 h1 { margin: 0; font-size: 17px; font-weight: 700; }
-.bill { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; }
+/* 請求額 */
+.total { margin-top: 8px; padding: 12px 16px; border-radius: 14px; background: var(--soft); }
+.total label { font-size: 14px; font-weight: 700; }
+.bill { display: flex; align-items: baseline; gap: 6px; }
 .bill input {
-  flex: 0 1 5.2em; width: 5.2em; padding: 0; border: 0; border-bottom: 2px dashed rgba(43,36,22,.45); border-radius: 0;
-  background: none; font-size: 52px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em;
+  flex: 1; height: 48px; padding: 0; border: 0; border-bottom: 2px dashed #C9A53A; border-radius: 0;
+  background: none; text-align: right; font-size: 32px; font-weight: 800; letter-spacing: -.01em;
 }
-.bill input:focus { outline: 0; border-bottom: 2px solid var(--on-main); }
-.bill b { font-size: 22px; }
-.how { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin-top: 4px; font-size: 14px; }
-.how button { background: rgba(43,36,22,.12); padding: 0 14px; font-weight: 700; white-space: nowrap; }
+.bill input:focus { outline: 0; border-bottom: 2px solid var(--text); }
+.bill b { font-size: 18px; }
+.how { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 13px; color: var(--sub); }
+.how button { background: var(--main); color: var(--on-main); padding: 0 14px; font-size: 14px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
 
 main { max-width: 900px; margin: 0 auto; padding: 8px 20px calc(env(safe-area-inset-bottom) + 32px); }
 h2 { margin: 20px 0 4px; font-size: 14px; font-weight: 700; color: var(--sub); }
@@ -76,16 +80,17 @@ small { display: block; margin-top: 6px; font-size: 13px; color: var(--sub); }
 </style>
 </head>
 <body>
-<header><div class="in">
-  <h1><label for="bill">今月の請求額</label></h1>
-  <div class="bill"><input id="bill" inputmode="numeric" autocomplete="off" placeholder="0"><b>円</b></div>
-  <div class="how"><span id="how"></span><button id="auto" type="button" hidden>自動に戻す</button></div>
-</div></header>
+<header><h1 class="in">おうちワリカン</h1></header>
 
 <main>
   <section>
     <div id="items"></div>
     <button class="clear" id="clear" type="button">金額を全部消す</button>
+    <div class="total">
+      <label for="bill">今月の請求額</label>
+      <div class="bill"><input id="bill" inputmode="numeric" autocomplete="off" placeholder="0"><b>円</b></div>
+      <div class="how"><span id="how"></span><button id="auto" type="button" hidden>自動に戻す</button></div>
+    </div>
   </section>
   <section>
     <h2>LINEの文</h2>
@@ -163,7 +168,7 @@ function show() {
   if (document.activeElement !== $('bill')) $('bill').value = empty && state.bill === null ? '' : comma(r.bill);
   $('how').textContent = empty ? '金額を入れると計算します'
     : state.bill === null ? '計算では' + exact(r.total6) + '円 → 1,000円単位に四捨五入'
-    : '計算では' + exact(r.total6) + '円（請求額は手で変更中）';
+    : '計算では' + exact(r.total6) + '円（手で変更中）';
   $('auto').hidden = state.bill === null;
   $('msg').textContent = empty ? '金額を入れると、ここに文ができます。' : r.text;
   $('copy').disabled = $('copyBill').disabled = empty;
